@@ -105,27 +105,33 @@ class CalculatedAdapter(ChargerAdapter):
         amps = float_state(self.hass, self._number) or 0.0
         return amps * DEFAULT_VOLTAGE * self._phases
 
-    def _surplus_amps(self, now: float) -> float | None:
-        """Current the car could draw without importing, averaged."""
+    def _grid_watts(self) -> float | None:
+        """Net grid power, positive = import."""
         grid = power_watts(self.hass, self._grid)
         if grid is None:
             return None
-        if self._invert:
-            grid = -grid
+        return -grid if self._invert else grid
+
+    def _surplus_amps(self, now: float) -> float | None:
+        """Current the car could draw without importing, averaged."""
+        grid = self._grid_watts()
+        if grid is None:
+            return None
         available = self._charger_watts() - grid
         self._samples.append((now, available / (DEFAULT_VOLTAGE * self._phases)))
         while self._samples and now - self._samples[0][0] > AVERAGE_SECONDS:
             self._samples.popleft()
         return sum(amps for _, amps in self._samples) / len(self._samples)
 
-    def _pv_min_amps(self, surplus: float, segment: Segment) -> int:
-        """Whole amps for PV + minimum: step up once the export would reach
-        the segment's watts at the lower step. A few watts drawn from the
-        grid are preferred to exporting."""
+    def _step_up_amps(self, segment: Segment) -> float | None:
+        """One amp above the current limit while the grid export reaches the
+        segment's watts: a little imported is preferred to exported."""
+        grid = self._grid_watts()
+        limit = float_state(self.hass, self._number)
+        if grid is None or limit is None:
+            return None
         threshold = segment.step_up_watts or DEFAULT_PV_MIN_STEP_UP_WATTS
-        amps = math.floor(surplus)
-        export_watts = (surplus - amps) * DEFAULT_VOLTAGE * self._phases
-        return amps + 1 if export_watts >= threshold else amps
+        return limit + 1 if -grid >= threshold else None
 
     # --- actions -------------------------------------------------------------
 
@@ -191,7 +197,8 @@ class CalculatedAdapter(ChargerAdapter):
         if mode == MODE_PV_MIN:
             self._pv_running = True
             floor = min(high, max(low, float(segment.min_current or low)))
-            amps = floor if surplus is None else max(floor, self._pv_min_amps(surplus, segment))
+            amps = floor if surplus is None else max(floor, math.floor(surplus))
+            amps = max(amps, self._step_up_amps(segment) or 0)
             await self._charge_at(min(high, amps), now, regulate=True)
             return
 

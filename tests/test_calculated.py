@@ -125,18 +125,22 @@ async def test_pv_min_follows_the_surplus_up_and_down(
     assert float(hass.states.get(GRID).state) >= 0
 
 
-async def test_pv_min_steps_up_when_a_few_watts_would_be_exported(
+async def test_pv_min_steps_up_one_amp_when_the_grid_export_reaches_the_threshold(
     hass: HomeAssistant, calls: Calls
 ):
-    rig = await make_rig(hass, 45)  # PV + min 8 A
-    # 3020 W is 13.13 A: 13 A would export 30 W, so go to 14 A and import a bit.
-    for _ in range(6):
-        await rig.step(house=-3020)
-    assert rig.amps == 14
-    # 3010 W is 13.09 A: 13 A would export only 10 W, stay at 13 A.
-    for _ in range(6):
-        await rig.step(house=-3010)
-    assert rig.amps == 13
+    rig = await make_rig(hass, 45)  # PV + min 8 A, default threshold 20 W
+    assert rig.amps == 8
+    # 8 A draws 1840 W; the house leaves 25 W exported to the grid.
+    await rig.step(house=-25 - 1840)
+    assert rig.amps == 9
+
+
+async def test_pv_min_does_not_step_up_under_the_threshold(
+    hass: HomeAssistant, calls: Calls
+):
+    rig = await make_rig(hass, 45)
+    await rig.step(house=-15 - 1840)
+    assert rig.amps == 8
 
 
 async def test_pv_min_step_up_threshold_is_set_per_range(
@@ -150,13 +154,10 @@ async def test_pv_min_step_up_threshold_is_set_per_range(
             {"to": 100, "mode": "off"},
         ]
     )
-    # 13.13 A would export 30 W at 13 A: under the 100 W threshold.
-    for _ in range(6):
-        await rig.step(house=-3020)
-    assert rig.amps == 13
-    for _ in range(6):
-        await rig.step(house=-3110)  # 13.52 A: 120 W at 13 A
-    assert rig.amps == 14
+    await rig.step(house=-25 - 1840)
+    assert rig.amps == 8
+    await rig.step(house=-120 - 1840)
+    assert rig.amps == 9
 
 
 async def test_surplus_is_averaged_and_changes_are_rate_limited(

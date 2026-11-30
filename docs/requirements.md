@@ -64,5 +64,5 @@ Tot ce am cerut după varianta inițială, în ordinea în care a apărut.
 - „Dezactivat” apare în lista de profile, ca un profil, și pot comuta pe el la fel ca pe celelalte; folosește același mecanism ca întrerupătorul „follow charging plan”
 
 ## PV + min power
-- la stațiile reglate de integrare (cele fără reglare proprie), când se exportă în rețea cel puțin o putere mică (implicit 20 W) la curentul actual, curentul trece la amperul următor: prefer să consum puțin din rețea decât să injectez
+- la stațiile reglate de integrare (cele fără reglare proprie, adică TopAC): când senzorul de putere de la branșament (rețea) arată export de cel puțin un prag (implicit 20 W, de exemplu -20 W), limita stației crește cu 1 A (de exemplu de la 9 A la 10 A): prefer să consum puțin din rețea decât să injectez
 - valoarea se setează pe card, pe fiecare interval „PV + min power”, lângă curentul minim; nu în configurarea integrării
