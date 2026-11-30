@@ -19,6 +19,7 @@
         "title": "Verifică entitățile",
         "description": "Tip stație: {charger_type}. Acestea au fost detectate automat; corectează ce nu e în regulă.",
         "data": {
+                  "pv_min_step_up_watts": "PV + min: trece la nivelul următor la export",
           "plug_entity": "Mașină conectată la priză",
           "car_charging_switch": "Comutator start/stop încărcare (mașină)",
           "dynamic_switch": "Comutator modulare dinamică a intensității",
@@ -43,7 +44,8 @@
           "grid_power_entity": "Puterea netă la branșament: pozitivă la import, negativă la export. La V2C e folosită doar ca să arate dacă mașina se încarcă din solar sau din rețea.",
           "invert_grid": "Activează dacă meter-ul tău raportează exportul ca valoare pozitivă.",
           "max_current": "Folosit la încărcarea rapidă. Lasă gol pentru maximul stației.",
-          "charge_mode_select": "Opțional. Un selector al stației (de exemplu monofazat / trifazat la V2C) pe care îl poate seta fiecare interval al bateriei."
+          "charge_mode_select": "Opțional. Un selector al stației (de exemplu monofazat / trifazat la V2C) pe care îl           poate seta fiecare interval al bateriei.",
+                    "pv_min_step_up_watts": "Doar pentru „PV + putere minimă” la stațiile reglate de această integrare. Când s-ar exporta încă cel puțin atâta putere la valoarea curentă în amperi întregi, curentul crește cu 1 A și se consumă puțin din rețea în loc să se exporte."
         }
       }
     }
@@ -53,6 +55,7 @@
       "init": {
         "title": "Entități",
         "data": {
+                  "pv_min_step_up_watts": "PV + min: trece la nivelul următor la export",
           "soc_entity": "Nivel baterie mașină",
           "plug_entity": "Mașină conectată la priză",
           "car_charging_switch": "Comutator start/stop încărcare (mașină)",
@@ -78,7 +81,8 @@
           "grid_power_entity": "Puterea netă la branșament: pozitivă la import, negativă la export. La V2C e folosită doar ca să arate dacă mașina se încarcă din solar sau din rețea.",
           "invert_grid": "Activează dacă meter-ul tău raportează exportul ca valoare pozitivă.",
           "max_current": "Folosit la încărcarea rapidă. Lasă gol pentru maximul stației.",
-          "charge_mode_select": "Opțional. Un selector al stației (de exemplu monofazat / trifazat la V2C) pe care îl poate seta fiecare interval al bateriei."
+          "charge_mode_select": "Opțional. Un selector al stației (de exemplu monofazat / trifazat la V2C) pe care îl           poate seta fiecare interval al bateriei.",
+                    "pv_min_step_up_watts": "Doar pentru „PV + putere minimă” la stațiile reglate de această integrare. Când s-ar exporta încă cel puțin atâta putere la valoarea curentă în amperi întregi, curentul crește cu 1 A și se consumă puțin din rețea în loc să se exporte."
         }
       }
     }

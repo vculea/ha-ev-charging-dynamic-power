@@ -62,3 +62,7 @@ Tot ce am cerut după varianta inițială, în ordinea în care a apărut.
 - vreau un mod rapid de a opri folosirea profilelor, pentru când las stația să fie configurată manual
 - la dezactivare, stația revine la setările pe care le avea înainte (ce avea utilizatorul la origine)
 - „Dezactivat” apare în lista de profile, ca un profil, și pot comuta pe el la fel ca pe celelalte; folosește același mecanism ca întrerupătorul „follow charging plan”
+
+## PV + min power
+- la stațiile reglate de integrare (cele fără reglare proprie), când se exportă în rețea cel puțin o putere mică (implicit 20 W) la curentul actual, curentul trece la amperul următor: prefer să consum puțin din rețea decât să injectez
+- valoarea de 20 W se poate schimba din configurarea instanței
