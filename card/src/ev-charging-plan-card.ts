@@ -1,8 +1,10 @@
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { fill, strings } from './i18n';
 import {
+  DEFAULT_STEP_UP_WATTS,
   MAX_CURRENT,
   MAX_SEGMENTS,
+  MAX_STEP_UP_WATTS,
   MIN_CURRENT,
   DEFAULT_HOURS,
   MODES,
@@ -17,6 +19,7 @@ import {
   setCurrent,
   setHours,
   setMode,
+  setStepUp,
   splitSegment,
   type Mode,
   type Segment,
@@ -799,7 +802,26 @@ class EvChargingPlanCard extends LitElement {
                     />
                   </label>`
                 : nothing}
+              ${segment.mode === 'pv_min'
+                ? html`<label class="field">
+                    <span class="label">${t.step_up_watts}</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max=${MAX_STEP_UP_WATTS}
+                      step="1"
+                      placeholder=${String(DEFAULT_STEP_UP_WATTS)}
+                      .value=${segment.step_up_watts != null ? String(segment.step_up_watts) : ''}
+                      @change=${(e: Event) =>
+                        this._edit(setStepUp(plan, index, (e.target as HTMLInputElement).value))}
+                    />
+                  </label>`
+                : nothing}
             </div>`
+          : nothing}
+        ${segment.mode === 'pv_min'
+          ? html`<span class="help">${fill(t.step_up_hint, { watts: DEFAULT_STEP_UP_WATTS })}</span>`
           : nothing}
         ${field === 'current'
           ? html`<span class="help">${fill(t.current_hint, { min: MIN_CURRENT, max: MAX_CURRENT })}</span>`

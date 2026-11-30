@@ -24,7 +24,6 @@ from ..const import (
     CONF_INVERT_GRID,
     CONF_MAX_CURRENT,
     CONF_PHASES,
-    CONF_PV_MIN_STEP_UP_WATTS,
     DEFAULT_PV_MIN_STEP_UP_WATTS,
     DEFAULT_VOLTAGE,
     MIN_CURRENT,
@@ -119,12 +118,11 @@ class CalculatedAdapter(ChargerAdapter):
             self._samples.popleft()
         return sum(amps for _, amps in self._samples) / len(self._samples)
 
-    def _pv_min_amps(self, surplus: float) -> int:
+    def _pv_min_amps(self, surplus: float, segment: Segment) -> int:
         """Whole amps for PV + minimum: step up once the export would reach
-        the configured watts at the lower step. A few watts drawn from the
+        the segment's watts at the lower step. A few watts drawn from the
         grid are preferred to exporting."""
-        configured = self.config.get(CONF_PV_MIN_STEP_UP_WATTS)
-        threshold = DEFAULT_PV_MIN_STEP_UP_WATTS if configured is None else configured
+        threshold = segment.step_up_watts or DEFAULT_PV_MIN_STEP_UP_WATTS
         amps = math.floor(surplus)
         export_watts = (surplus - amps) * DEFAULT_VOLTAGE * self._phases
         return amps + 1 if export_watts >= threshold else amps
@@ -193,7 +191,7 @@ class CalculatedAdapter(ChargerAdapter):
         if mode == MODE_PV_MIN:
             self._pv_running = True
             floor = min(high, max(low, float(segment.min_current or low)))
-            amps = floor if surplus is None else max(floor, self._pv_min_amps(surplus))
+            amps = floor if surplus is None else max(floor, self._pv_min_amps(surplus, segment))
             await self._charge_at(min(high, amps), now, regulate=True)
             return
 

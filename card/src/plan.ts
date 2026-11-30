@@ -10,6 +10,8 @@ export interface Segment {
   mode: Mode;
   current?: number;
   min_current?: number;
+  /** PV + min on a charger regulated by the integration: export (W) that raises the current by 1 A. */
+  step_up_watts?: number;
   /** Option of the charger's charge-mode select (e.g. single / three phase). */
   charge_mode?: string;
   /**
@@ -29,6 +31,8 @@ export const MAX_SEGMENTS = 10;
 export const MIN_WIDTH = 5;
 export const MIN_CURRENT = 6;
 export const MAX_CURRENT = 32;
+export const DEFAULT_STEP_UP_WATTS = 20;
+export const MAX_STEP_UP_WATTS = 1000;
 
 export const clonePlan = (plan: Segment[]): Segment[] => plan.map((s) => ({ ...s }));
 
@@ -42,6 +46,7 @@ function normalise(s: Segment): Segment {
   const out: Segment = { to: s.to, mode: s.mode };
   if (s.current != null) out.current = s.current;
   if (s.min_current != null) out.min_current = s.min_current;
+  if (s.step_up_watts != null) out.step_up_watts = s.step_up_watts;
   if (s.charge_mode) out.charge_mode = s.charge_mode;
   if (s.start && s.end) {
     out.start = s.start;
@@ -98,7 +103,10 @@ export function setMode(plan: Segment[], index: number, mode: Mode): Segment[] {
   const next = clonePlan(plan);
   const old = next[index];
   const segment: Segment = { to: old.to, mode };
-  if (mode === 'pv_min') segment.min_current = old.min_current ?? MIN_CURRENT;
+  if (mode === 'pv_min') {
+    segment.min_current = old.min_current ?? MIN_CURRENT;
+    if (old.step_up_watts != null) segment.step_up_watts = old.step_up_watts;
+  }
   if ((mode === 'fast' || mode === 'grid_pv') && old.current != null) segment.current = old.current;
   // "No charging" only pauses the charger, so a charge mode means nothing there.
   if (mode !== 'off' && old.charge_mode) segment.charge_mode = old.charge_mode;
@@ -131,6 +139,16 @@ export function setCurrent(plan: Segment[], index: number, raw: string): Segment
   } else {
     next[index][field] = Math.min(MAX_CURRENT, Math.max(MIN_CURRENT, value));
   }
+  return next;
+}
+
+/** Set (or clear, with an empty value, for the default) the step-up watts of a PV + min segment. */
+export function setStepUp(plan: Segment[], index: number, raw: string): Segment[] {
+  if (plan[index].mode !== 'pv_min') return plan;
+  const next = clonePlan(plan);
+  const value = Math.round(Number(raw));
+  if (raw.trim() === '' || !Number.isFinite(value)) delete next[index].step_up_watts;
+  else next[index].step_up_watts = Math.min(MAX_STEP_UP_WATTS, Math.max(1, value));
   return next;
 }
 

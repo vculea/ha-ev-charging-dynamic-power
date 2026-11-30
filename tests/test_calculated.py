@@ -139,10 +139,17 @@ async def test_pv_min_steps_up_when_a_few_watts_would_be_exported(
     assert rig.amps == 13
 
 
-async def test_pv_min_step_up_threshold_is_configurable(
+async def test_pv_min_step_up_threshold_is_set_per_range(
     hass: HomeAssistant, calls: Calls
 ):
-    rig = await make_rig(hass, 45, {**CONFIG, "pv_min_step_up_watts": 100})
+    rig = await make_rig(hass, 45)
+    await rig.controller.async_set_plan(
+        [
+            {"to": 30, "mode": "fast"},
+            {"to": 60, "mode": "pv_min", "min_current": 8, "step_up_watts": 100},
+            {"to": 100, "mode": "off"},
+        ]
+    )
     # 13.13 A would export 30 W at 13 A: under the 100 W threshold.
     for _ in range(6):
         await rig.step(house=-3020)

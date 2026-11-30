@@ -10,6 +10,7 @@ import {
   setCurrent,
   setHours,
   setMode,
+  setStepUp,
   splitSegment,
   type Segment,
 } from '../src/plan.ts';
@@ -117,6 +118,18 @@ test('currents are clamped to 6-32 A and can be cleared', () => {
   assert.equal('current' in setCurrent(setCurrent(plan(), 0, '16'), 0, '')[0], false);
   const p = plan();
   assert.equal(setCurrent(p, 4, '10'), p); // "off" has no current
+});
+
+test('step-up watts are clamped, cleared with an empty value, and only exist on PV + min', () => {
+  assert.equal(setStepUp(plan(), 1, '50')[1].step_up_watts, 50);
+  assert.equal(setStepUp(plan(), 1, '0')[1].step_up_watts, 1);
+  assert.equal(setStepUp(plan(), 1, '5000')[1].step_up_watts, 1000);
+  assert.equal('step_up_watts' in setStepUp(setStepUp(plan(), 1, '50'), 1, '')[1], false);
+  const p = plan();
+  assert.equal(setStepUp(p, 0, '50'), p); // "fast" has none
+  const withStep = setStepUp(plan(), 1, '50');
+  assert.deepEqual(setMode(withStep, 1, 'pv_min')[1], { to: 60, mode: 'pv_min', min_current: 8, step_up_watts: 50 });
+  assert.deepEqual(setMode(withStep, 1, 'fast')[1], { to: 60, mode: 'fast' });
 });
 
 test('samePlan ignores key order and undefined currents', () => {

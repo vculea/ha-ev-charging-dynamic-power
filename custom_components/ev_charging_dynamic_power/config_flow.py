@@ -40,10 +40,8 @@ from .const import (
     CONF_PAUSE_SWITCH,
     CONF_PHASES,
     CONF_PLUG_ENTITY,
-    CONF_PV_MIN_STEP_UP_WATTS,
     CONF_SOC_ENTITY,
     CONF_V2C_SWAP_PV_MODES,
-    DEFAULT_PV_MIN_STEP_UP_WATTS,
     DOMAIN,
     MAX_CURRENT,
     MIN_CURRENT,
@@ -106,19 +104,6 @@ def _entities_schema(charger_type: str, *, with_soc: bool) -> vol.Schema:
                 options=["1", "3"], translation_key=CONF_PHASES
             )
         )
-        fields[
-            vol.Optional(
-                CONF_PV_MIN_STEP_UP_WATTS, default=DEFAULT_PV_MIN_STEP_UP_WATTS
-            )
-        ] = selector.NumberSelector(
-            selector.NumberSelectorConfig(
-                min=1,
-                max=1000,
-                step=1,
-                unit_of_measurement="W",
-                mode=selector.NumberSelectorMode.BOX,
-            )
-        )
 
     fields[vol.Optional(CONF_CHARGE_MODE_SELECT)] = _entity("select")
     fields[vol.Optional(CONF_MAX_CURRENT)] = selector.NumberSelector(
@@ -143,9 +128,8 @@ def _clean(schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
     data.update(user_input)
     if data.get(CONF_PHASES) is not None:
         data[CONF_PHASES] = int(data[CONF_PHASES])
-    for key in (CONF_MAX_CURRENT, CONF_PV_MIN_STEP_UP_WATTS):
-        if data.get(key) is not None:
-            data[key] = int(data[key])
+    if data.get(CONF_MAX_CURRENT) is not None:
+        data[CONF_MAX_CURRENT] = int(data[CONF_MAX_CURRENT])
     return data
 
 

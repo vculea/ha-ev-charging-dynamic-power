@@ -31,6 +31,8 @@ def test_default_plan_round_trips():
         [{"to": 0, "mode": "fast"}, {"to": 100, "mode": "off"}],
         [{"to": 100, "mode": "pv_min", "min_current": 5}],
         [{"to": 100, "mode": "fast", "current": 40}],
+        [{"to": 100, "mode": "pv_min", "step_up_watts": 0}],
+        [{"to": 100, "mode": "pv_min", "step_up_watts": 5000}],
         [{"to": 99.5, "mode": "fast"}, {"to": 100, "mode": "off"}],
         [{"to": True, "mode": "fast"}],
         [{"to": 100}],
@@ -50,6 +52,16 @@ def test_numeric_strings_and_empty_currents_are_accepted():
     )
     assert plan[0].to == 40 and plan[0].min_current == 8 and plan[0].current is None
     assert plan[1].to == 100
+
+
+def test_step_up_watts_is_kept_for_pv_min_only():
+    plan = validate_plan(
+        [{"to": 50, "mode": "pv_min", "step_up_watts": "30"},
+         {"to": 100, "mode": "fast", "step_up_watts": 30}]
+    )
+    assert plan[0].step_up_watts == 30
+    assert plan[1].step_up_watts is None
+    assert plan_as_dicts(plan)[0]["step_up_watts"] == 30
 
 
 @pytest.mark.parametrize(

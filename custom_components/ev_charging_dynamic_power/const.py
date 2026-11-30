@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ev_charging_dynamic_power"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 
 PLATFORMS = ["select", "sensor", "switch"]
 
@@ -14,9 +14,6 @@ CONF_CHARGER_TYPE = "charger_type"
 CONF_CAR_CHARGING_SWITCH = "car_charging_switch"
 CONF_PLUG_ENTITY = "plug_entity"
 CONF_MAX_CURRENT = "max_current"
-# Calculated chargers, PV + minimum: export (W) that raises the current by 1 A.
-CONF_PV_MIN_STEP_UP_WATTS = "pv_min_step_up_watts"
-DEFAULT_PV_MIN_STEP_UP_WATTS = 20
 # Optional select on the charger (e.g. V2C single / three phase) that a plan
 # segment may set.
 CONF_CHARGE_MODE_SELECT = "charge_mode_select"
@@ -70,6 +67,9 @@ STATUSES = [STATUS_DISABLED, STATUS_UNPLUGGED, STATUS_WAITING]
 MIN_CURRENT = 6
 MAX_CURRENT = 32
 DEFAULT_VOLTAGE = 230
+# PV + minimum on a charger we regulate: export (W) that raises the current by 1 A.
+DEFAULT_PV_MIN_STEP_UP_WATTS = 20
+MAX_STEP_UP_WATTS = 1000
 
 # Battery % a level must drop below a boundary before falling back to the
 # previous segment, so a value hovering on a boundary does not flip modes.

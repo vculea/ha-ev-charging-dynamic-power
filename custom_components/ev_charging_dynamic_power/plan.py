@@ -17,6 +17,7 @@ from typing import Any
 
 from .const import (
     MAX_CURRENT,
+    MAX_STEP_UP_WATTS,
     MIN_CURRENT,
     MODE_FAST,
     MODE_OFF,
@@ -46,6 +47,9 @@ class Segment:
     mode: str
     current: int | None = None  # fixed / maximum current (fast, grid_pv)
     min_current: int | None = None  # guaranteed current (pv_min)
+    # pv_min on chargers we regulate: export (W) at the current whole amp that
+    # makes the current go one amp higher. None = DEFAULT_PV_MIN_STEP_UP_WATTS.
+    step_up_watts: int | None = None
     charge_mode: str | None = None  # option of the charger's charge-mode select
     # Hours of the day the mode applies in; outside them the car does not
     # charge. Both set or both None (all day). "HH:MM", "sunrise" or "sunset".
@@ -58,6 +62,8 @@ class Segment:
             data["current"] = self.current
         if self.min_current is not None:
             data["min_current"] = self.min_current
+        if self.step_up_watts is not None:
+            data["step_up_watts"] = self.step_up_watts
         if self.charge_mode is not None:
             data["charge_mode"] = self.charge_mode
         if self.start is not None and self.end is not None:
@@ -98,6 +104,19 @@ def _current(raw: dict[str, Any], key: str, index: int) -> int | None:
             f"{MIN_CURRENT} and {MAX_CURRENT} A"
         )
     return amps
+
+
+def _step_up_watts(raw: dict[str, Any], mode: str, index: int) -> int | None:
+    value = raw.get("step_up_watts")
+    if mode != MODE_PV_MIN or value is None or value == "":
+        return None
+    watts = _as_int(value, f"Segment {index + 1}: step_up_watts")
+    if not 1 <= watts <= MAX_STEP_UP_WATTS:
+        raise PlanError(
+            f"Segment {index + 1}: step_up_watts must be between "
+            f"1 and {MAX_STEP_UP_WATTS} W"
+        )
+    return watts
 
 
 def _charge_mode(raw: dict[str, Any], index: int) -> str | None:
@@ -188,6 +207,7 @@ def validate_plan(raw: Any) -> list[Segment]:
                 mode=mode,
                 current=_current(item, "current", index),
                 min_current=_current(item, "min_current", index),
+                step_up_watts=_step_up_watts(item, mode, index),
                 charge_mode=_charge_mode(item, index),
                 **_hours(item, mode, index),
             )

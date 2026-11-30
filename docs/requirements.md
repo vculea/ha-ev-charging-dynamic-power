@@ -65,4 +65,4 @@ Tot ce am cerut după varianta inițială, în ordinea în care a apărut.
 
 ## PV + min power
 - la stațiile reglate de integrare (cele fără reglare proprie), când se exportă în rețea cel puțin o putere mică (implicit 20 W) la curentul actual, curentul trece la amperul următor: prefer să consum puțin din rețea decât să injectez
-- valoarea de 20 W se poate schimba din configurarea instanței
+- valoarea se setează pe card, pe fiecare interval „PV + min power”, lângă curentul minim; nu în configurarea integrării
