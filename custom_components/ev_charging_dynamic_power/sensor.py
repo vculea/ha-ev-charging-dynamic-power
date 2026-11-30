@@ -117,6 +117,7 @@ class ChargingModeSensor(ControllerEntity, SensorEntity):
             "outside_hours": controller.outside_hours,
             "next_start": controller.next_start,
             "supports_schedule": controller.adapter.supports_schedule,
+            "supports_step_up": controller.adapter.supports_step_up,
             "revert_to": controller.revert_to,
             "revert_at": (
                 controller.revert_at.isoformat() if controller.revert_at else None

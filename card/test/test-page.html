@@ -212,6 +212,7 @@
                 outside_hours: outside,
                 next_start: outside ? (plan[active].start === 'sunrise' ? '07:40' : plan[active].start) : null,
                 supports_schedule: !params.has('noschedule'),
+                supports_step_up: params.has('stepup'),
                 revert_to: revert?.to ?? null,
                 revert_at: revert?.at ?? null,
                 active_segment: disabled ? null : active,

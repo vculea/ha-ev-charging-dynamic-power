@@ -56,6 +56,8 @@ class ChargerAdapter(ABC):
 
     # Whether the charger has a schedule of its own to hand control back to.
     supports_schedule = False
+    # Whether PV + min follows the grid export itself (see ``step_up_watts``).
+    supports_step_up = False
 
     def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
         self.hass = hass

@@ -13,7 +13,6 @@ interface Strings {
   mode_label: string;
   min_current: string;
   step_up_watts: string;
-  step_up_hint: string;
   current: string;
   current_placeholder: string;
   current_hint: string;
@@ -107,8 +106,6 @@ const en: Strings = {
   mode_label: 'Mode',
   min_current: 'Minimum current (A)',
   step_up_watts: 'Step up at export (W)',
-  step_up_hint:
-    'Only for chargers the integration regulates (not V2C). When the grid exports at least this much power, the current goes up 1 A and a little is drawn from the grid instead. Empty = {watts} W.',
   current: 'Current (A)',
   current_placeholder: 'max',
   current_hint: 'Between {min} and {max} A. Empty = the charger maximum.',
@@ -203,8 +200,6 @@ const ro: Strings = {
   mode_label: 'Mod',
   min_current: 'Curent minim (A)',
   step_up_watts: 'Crește curentul la export (W)',
-  step_up_hint:
-    'Doar pentru stațiile reglate de integrare (nu V2C). Când rețeaua primește cel puțin atâta putere (export), curentul crește cu 1 A și se consumă puțin din rețea. Gol = {watts} W.',
   current: 'Curent (A)',
   current_placeholder: 'max',
   current_hint: 'Între {min} și {max} A. Gol = maximul stației.',

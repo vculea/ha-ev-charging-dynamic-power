@@ -730,6 +730,8 @@ class EvChargingPlanCard extends LitElement {
     const field = currentField(segment.mode);
     const chargeModes = (this._entity?.attributes?.charge_mode_options as string[] | undefined) ?? [];
     const showChargeMode = chargeModes.length > 0 && segment.mode !== 'off';
+    // Only chargers the integration regulates itself (e.g. Shelly TOP AC) follow the grid export.
+    const showStepUp = segment.mode === 'pv_min' && this._entity?.attributes?.supports_step_up === true;
     // Keep showing a saved value the charger no longer lists, so it is not lost silently.
     const options =
       segment.charge_mode && !chargeModes.includes(segment.charge_mode)
@@ -802,7 +804,7 @@ class EvChargingPlanCard extends LitElement {
                     />
                   </label>`
                 : nothing}
-              ${segment.mode === 'pv_min'
+              ${showStepUp
                 ? html`<label class="field">
                     <span class="label">${t.step_up_watts}</span>
                     <input
@@ -819,9 +821,6 @@ class EvChargingPlanCard extends LitElement {
                   </label>`
                 : nothing}
             </div>`
-          : nothing}
-        ${segment.mode === 'pv_min'
-          ? html`<span class="help">${fill(t.step_up_hint, { watts: DEFAULT_STEP_UP_WATTS })}</span>`
           : nothing}
         ${field === 'current'
           ? html`<span class="help">${fill(t.current_hint, { min: MIN_CURRENT, max: MAX_CURRENT })}</span>`

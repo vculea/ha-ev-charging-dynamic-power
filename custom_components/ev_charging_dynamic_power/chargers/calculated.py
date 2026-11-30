@@ -51,6 +51,8 @@ START_DELAY_SECONDS = 60
 class CalculatedAdapter(ChargerAdapter):
     """Regulates the charging current from the smart meter reading."""
 
+    supports_step_up = True
+
     def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
         super().__init__(hass, config)
         self._number: str = config[CONF_CURRENT_NUMBER]

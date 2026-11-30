@@ -204,6 +204,7 @@ async def test_schedule_mode_hands_the_v2c_back_to_its_own_schedule(
     hass.states.async_set(PAUSE, "on")
     await setup_entry(hass, CONFIG)
     assert attrs(hass)["supports_schedule"] is True
+    assert attrs(hass)["supports_step_up"] is False
     calls.clear()
 
     await call(hass, "set_plan", plan=[{"to": 100, "mode": "schedule"}])
@@ -225,6 +226,7 @@ async def test_other_chargers_do_not_offer_a_schedule(
 
     rig = await make_rig(hass, 50)
     assert attrs(hass)["supports_schedule"] is False
+    assert attrs(hass)["supports_step_up"] is True
     # A plan that carries the mode anyway leaves the charger to itself.
     await call(hass, "set_plan", plan=[{"to": 100, "mode": "schedule"}])
     calls.clear()
