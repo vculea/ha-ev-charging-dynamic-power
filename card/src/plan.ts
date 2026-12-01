@@ -10,8 +10,6 @@ export interface Segment {
   mode: Mode;
   current?: number;
   min_current?: number;
-  /** PV + min on a charger regulated by the integration: export (W) that raises the current by 1 A. */
-  step_up_watts?: number;
   /** Option of the charger's charge-mode select (e.g. single / three phase). */
   charge_mode?: string;
   /**
@@ -20,6 +18,11 @@ export interface Segment {
    */
   start?: string;
   end?: string;
+  /**
+   * PV modes: watts the regulation may take from the grid; negative keeps
+   * that much as export. Absent means 0.
+   */
+  grid_allowance?: number;
 }
 
 export const MODES: Mode[] = ['fast', 'grid_pv', 'pv_min', 'pv_only', 'schedule', 'off'];
@@ -31,8 +34,32 @@ export const MAX_SEGMENTS = 10;
 export const MIN_WIDTH = 5;
 export const MIN_CURRENT = 6;
 export const MAX_CURRENT = 32;
-export const DEFAULT_STEP_UP_WATTS = 20;
-export const MAX_STEP_UP_WATTS = 1000;
+
+/** Most a PV range may be allowed from the grid (or, negative, told to export), in watts. */
+export const MAX_GRID_ALLOWANCE = 1000;
+/** Modes that follow the solar surplus, the only ones a grid allowance means something in. */
+const PV_MODES: Mode[] = ['pv_min', 'pv_only'];
+
+export const VOLTAGE = 230;
+/** Charge-mode options that fix the number of phases; "mixed" leaves it to the charger. */
+const CHARGE_MODE_PHASES: Record<string, number> = { monophasic: 1, threephasic: 3 };
+
+/**
+ * What a fast range charges at: the range's own current, or the charger's
+ * maximum. `kw` is null when the number of phases is not known, and the whole
+ * result is null when neither current is.
+ */
+export function fastLimit(
+  segment: Segment,
+  maxCurrent: number | null | undefined,
+  phases: number | null | undefined,
+): { amps: number; kw: number | null } | null {
+  const max = maxCurrent || null;
+  const amps = segment.current != null ? Math.min(segment.current, max ?? segment.current) : max;
+  if (amps == null) return null;
+  const count = segment.charge_mode ? CHARGE_MODE_PHASES[segment.charge_mode] : phases;
+  return { amps, kw: count ? (amps * VOLTAGE * count) / 1000 : null };
+}
 
 export const clonePlan = (plan: Segment[]): Segment[] => plan.map((s) => ({ ...s }));
 
@@ -46,12 +73,12 @@ function normalise(s: Segment): Segment {
   const out: Segment = { to: s.to, mode: s.mode };
   if (s.current != null) out.current = s.current;
   if (s.min_current != null) out.min_current = s.min_current;
-  if (s.step_up_watts != null) out.step_up_watts = s.step_up_watts;
   if (s.charge_mode) out.charge_mode = s.charge_mode;
   if (s.start && s.end) {
     out.start = s.start;
     out.end = s.end;
   }
+  if (s.grid_allowance) out.grid_allowance = s.grid_allowance;
   return out;
 }
 
@@ -98,15 +125,21 @@ export function deleteSegment(plan: Segment[], index: number): Segment[] {
   return next;
 }
 
-/** Change the mode, keeping only the current setting that mode uses. */
-export function setMode(plan: Segment[], index: number, mode: Mode): Segment[] {
+/**
+ * Change the mode, keeping only the settings that mode uses. `allowanceModes`
+ * are the modes the charger honours a grid allowance in (all PV modes when
+ * not given).
+ */
+export function setMode(
+  plan: Segment[],
+  index: number,
+  mode: Mode,
+  allowanceModes: readonly string[] = PV_MODES,
+): Segment[] {
   const next = clonePlan(plan);
   const old = next[index];
   const segment: Segment = { to: old.to, mode };
-  if (mode === 'pv_min') {
-    segment.min_current = old.min_current ?? MIN_CURRENT;
-    if (old.step_up_watts != null) segment.step_up_watts = old.step_up_watts;
-  }
+  if (mode === 'pv_min') segment.min_current = old.min_current ?? MIN_CURRENT;
   if ((mode === 'fast' || mode === 'grid_pv') && old.current != null) segment.current = old.current;
   // "No charging" only pauses the charger, so a charge mode means nothing there.
   if (mode !== 'off' && old.charge_mode) segment.charge_mode = old.charge_mode;
@@ -114,6 +147,9 @@ export function setMode(plan: Segment[], index: number, mode: Mode): Segment[] {
   if (hasHours(mode) && old.start && old.end) {
     segment.start = old.start;
     segment.end = old.end;
+  }
+  if (old.grid_allowance && PV_MODES.includes(mode) && allowanceModes.includes(mode)) {
+    segment.grid_allowance = old.grid_allowance;
   }
   next[index] = segment;
   return next;
@@ -142,13 +178,13 @@ export function setCurrent(plan: Segment[], index: number, raw: string): Segment
   return next;
 }
 
-/** Set (or clear, with an empty value, for the default) the step-up watts of a PV + min segment. */
-export function setStepUp(plan: Segment[], index: number, raw: string): Segment[] {
-  if (plan[index].mode !== 'pv_min') return plan;
+/** Set (or clear, with an empty value or 0) what a PV segment may take from the grid, in watts. */
+export function setGridAllowance(plan: Segment[], index: number, raw: string): Segment[] {
+  if (!PV_MODES.includes(plan[index].mode)) return plan;
   const next = clonePlan(plan);
   const value = Math.round(Number(raw));
-  if (raw.trim() === '' || !Number.isFinite(value)) delete next[index].step_up_watts;
-  else next[index].step_up_watts = Math.min(MAX_STEP_UP_WATTS, Math.max(1, value));
+  if (raw.trim() === '' || !Number.isFinite(value) || value === 0) delete next[index].grid_allowance;
+  else next[index].grid_allowance = Math.min(MAX_GRID_ALLOWANCE, Math.max(-MAX_GRID_ALLOWANCE, value));
   return next;
 }
 

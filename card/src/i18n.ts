@@ -7,12 +7,17 @@ interface Strings {
   mode_tiny: Record<Mode, string>;
   mode_help: Record<Mode, string>;
   status: Record<string, string>;
-  hint: string;
-  segments: string;
+  info: string;
+  info_drag: string;
+  info_ranges: string;
+  info_rename: string;
+  info_delete: string;
+  info_add: string;
   battery: string;
   mode_label: string;
   min_current: string;
-  step_up_watts: string;
+  grid_allowance: string;
+  grid_allowance_hint: string;
   current: string;
   current_placeholder: string;
   current_hint: string;
@@ -60,7 +65,6 @@ interface Strings {
   hours_custom: string;
   hours_from: string;
   hours_to: string;
-  hours_help: string;
   at_time: string;
   sunrise: string;
   sunset: string;
@@ -100,12 +104,19 @@ const en: Strings = {
     off: 'The car does not charge in this battery range.',
   },
   status: { disabled: 'Disabled', unplugged: 'Unplugged', waiting: 'Waiting for data' },
-  hint: 'Drag the limits · tap a range to edit',
-  segments: '{n} of {max} ranges',
+  info: 'How it works',
+  info_drag: 'Drag the numbered handles under the bar to move a limit. Tap a range to change how the car charges in it.',
+  info_ranges:
+    '{n} of {max} ranges in use, each at least {min} % wide. Tap a range, then “Split” to add one or “Delete range” to remove it.',
+  info_rename: 'Rename this profile.',
+  info_delete: 'Delete this profile.',
+  info_add: 'Add a profile, up to {max}.',
   battery: 'Battery',
   mode_label: 'Mode',
   min_current: 'Minimum current (A)',
-  step_up_watts: 'Step up at export (W)',
+  grid_allowance: 'Allowed from grid (W)',
+  grid_allowance_hint:
+    'Between -{max} and {max} W. Positive: may take this much from the grid, so the last amp of solar is used instead of exported. Negative: always leaves this much as export. Empty = 0.',
   current: 'Current (A)',
   current_placeholder: 'max',
   current_hint: 'Between {min} and {max} A. Empty = the charger maximum.',
@@ -127,7 +138,7 @@ const en: Strings = {
   card_description: 'Choose how the car charges in each battery range.',
   charge_mode: 'Charge mode',
   charge_mode_keep: 'Leave as is',
-  charge_mode_option: { monophasic: 'Single-phase', threephasic: 'Three-phase', mixed: 'Mixed' },
+  charge_mode_option: { monophasic: '1 phase', threephasic: '3 phase', mixed: 'Mixed' },
   charger_power: 'Charger power now',
   from_solar: 'from solar',
   from_grid: 'partly or fully from the grid',
@@ -153,7 +164,6 @@ const en: Strings = {
   hours_custom: 'Only between',
   hours_from: 'Start',
   hours_to: 'Stop',
-  hours_help: 'Outside these hours the car does not charge in this range.',
   at_time: 'At a time',
   sunrise: 'Sunrise',
   sunset: 'Sunset',
@@ -194,12 +204,19 @@ const ro: Strings = {
     off: 'Mașina nu se încarcă în acest interval al bateriei.',
   },
   status: { disabled: 'Dezactivat', unplugged: 'Neconectată', waiting: 'Se așteaptă date' },
-  hint: 'Trage limitele · atinge un interval pentru a-l edita',
-  segments: '{n} din {max} intervale',
+  info: 'Cum funcționează',
+  info_drag: 'Trage mânerele cu numere de sub bară ca să muți o limită. Atinge un interval ca să schimbi cum se încarcă mașina în el.',
+  info_ranges:
+    '{n} din {max} intervale folosite, fiecare de cel puțin {min} %. Atinge un interval, apoi „Împarte” ca să adaugi unul sau „Șterge intervalul” ca să-l elimini.',
+  info_rename: 'Redenumește acest profil.',
+  info_delete: 'Șterge acest profil.',
+  info_add: 'Adaugă un profil, cel mult {max}.',
   battery: 'Baterie',
   mode_label: 'Mod',
   min_current: 'Curent minim (A)',
-  step_up_watts: 'Crește curentul la export (W)',
+  grid_allowance: 'Permis din rețea (W)',
+  grid_allowance_hint:
+    'Între -{max} și {max} W. Pozitiv: poate lua atât din rețea, ca ultimul amper produs de panouri să fie folosit, nu injectat. Negativ: lasă mereu atât la export. Gol = 0.',
   current: 'Curent (A)',
   current_placeholder: 'max',
   current_hint: 'Între {min} și {max} A. Gol = maximul stației.',
@@ -221,7 +238,7 @@ const ro: Strings = {
   card_description: 'Alege cum se încarcă mașina în fiecare interval al bateriei.',
   charge_mode: 'Mod de încărcare',
   charge_mode_keep: 'Nu schimba',
-  charge_mode_option: { monophasic: 'Monofazat', threephasic: 'Trifazat', mixed: 'Mixt' },
+  charge_mode_option: { monophasic: '1 fază', threephasic: '3 faze', mixed: 'Mixt' },
   charger_power: 'Puterea stației acum',
   from_solar: 'din solar',
   from_grid: 'parțial sau total din rețea',
@@ -247,7 +264,6 @@ const ro: Strings = {
   hours_custom: 'Doar între',
   hours_from: 'Start',
   hours_to: 'Stop',
-  hours_help: 'În afara acestor ore mașina nu se încarcă în acest interval.',
   at_time: 'La o oră',
   sunrise: 'Răsărit',
   sunset: 'Apus',

@@ -3,14 +3,17 @@ import { fill, strings } from './i18n';
 import {
   DEFAULT_STEP_UP_WATTS,
   MAX_CURRENT,
+  MAX_GRID_ALLOWANCE,
   MAX_SEGMENTS,
   MAX_STEP_UP_WATTS,
   MIN_CURRENT,
+  MIN_WIDTH,
   DEFAULT_HOURS,
   MODES,
   canSplit,
   currentField,
   deleteSegment,
+  fastLimit,
   hasHours,
   moveBoundary,
   samePlan,
@@ -18,6 +21,7 @@ import {
   setChargeMode,
   setCurrent,
   setHours,
+  setGridAllowance,
   setMode,
   setStepUp,
   splitSegment,
@@ -99,6 +103,8 @@ class EvChargingPlanCard extends LitElement {
     _view: { state: true },
     _ask: { state: true },
     _name: { state: true },
+    _info: { state: true },
+    _allowanceInfo: { state: true },
     _busy: { state: true },
     _error: { state: true },
   };
@@ -112,6 +118,10 @@ class EvChargingPlanCard extends LitElement {
   private _view: string | null = null;
   private _ask: Ask = null;
   private _name = '';
+  /** Whether the explanations under the bar are open. */
+  private _info = false;
+  /** Whether the grid allowance explanation is open. */
+  private _allowanceInfo = false;
   private _busy = false;
   private _error = '';
   private _dragging: number | null = null;
@@ -433,7 +443,8 @@ class EvChargingPlanCard extends LitElement {
           ? html`<div class="disabled-note">
               <ha-icon icon="mdi:hand-back-right-off-outline"></ha-icon>
               <span>${t.disabled_help}</span>
-            </div>`
+            </div>
+            ${this._renderTools(null)}`
           : this._renderBar(plan, selected, active, hasSoc, soc)}
         ${this._error ? html`<div class="error" role="alert">${this._error}</div>` : nothing}
         ${this._dirty
@@ -476,7 +487,11 @@ class EvChargingPlanCard extends LitElement {
                   : ''}"
                 data-mode=${segment.mode}
                 style="left:${from}%;width:${width}%"
-                title="${from}% – ${segment.to}% · ${t.mode[segment.mode]}${segment.start && segment.end
+                title="${from}% – ${segment.to}% · ${t.mode[segment.mode]}${this._fastLabel(segment)
+                  ? ` · max ${this._fastLabel(segment)}`
+                  : ''}${segment.grid_allowance
+                  ? ` · ${segment.grid_allowance > 0 ? '+' : '−'}${Math.abs(segment.grid_allowance)}W`
+                  : ''}${segment.start && segment.end
                   ? ` · ${this._hoursLabel(segment)}`
                   : ''}"
                 aria-pressed=${selected === index}
@@ -522,12 +537,80 @@ class EvChargingPlanCard extends LitElement {
           </div>
         </div>
 
-        <div class="hint">
-          <span>${t.hint}</span>
-          <span>${fill(t.segments, { n: plan.length, max: MAX_SEGMENTS })}</span>
-        </div>
-
+        ${this._renderTools(plan)}
         ${selected !== null ? this._renderPanel(plan, selected) : nothing}
+    `;
+  }
+
+  /**
+   * Row under the bar: the profile buttons, and an "i" that explains the bar
+   * and those buttons. `plan` is null when no bar is shown (Disabled).
+   */
+  private _renderTools(plan: Segment[] | null): TemplateResult {
+    const t = this._t;
+    const profiles = this._profiles;
+    const dirty = this._dirty;
+    // An integration version without profiles reports a single unnamed plan.
+    const hasProfiles = Boolean(this._viewed) && !(profiles.length === 1 && !profiles[0].id);
+    const onDisabled = this._viewingDisabled;
+    const tool = (icon: string, text: string) => html`<li><ha-icon .icon=${icon}></ha-icon><span>${text}</span></li>`;
+    return html`
+      <div class="tools">
+        <span class="tool-group">
+          ${hasProfiles
+            ? html`<button
+                  class="icon-btn small"
+                  aria-label=${t.rename_profile}
+                  title=${t.rename_profile}
+                  ?disabled=${onDisabled}
+                  @click=${() => this._open('rename')}
+                >
+                  <ha-icon icon="mdi:pencil-outline"></ha-icon>
+                </button>
+                <button
+                  class="icon-btn small"
+                  aria-label=${t.delete_profile}
+                  title=${t.delete_profile}
+                  ?disabled=${onDisabled || profiles.length <= 1}
+                  @click=${() => this._open('delete')}
+                >
+                  <ha-icon icon="mdi:trash-can-outline"></ha-icon>
+                </button>
+                <button
+                  class="icon-btn small"
+                  aria-label=${t.add_profile}
+                  title=${dirty ? t.save_first : t.add_profile}
+                  ?disabled=${dirty || profiles.length >= MAX_PROFILES}
+                  @click=${() => this._open('add')}
+                >
+                  <ha-icon icon="mdi:plus"></ha-icon>
+                </button>`
+            : nothing}
+        </span>
+        <button
+          class="icon-btn small info-btn"
+          aria-label=${t.info}
+          title=${t.info}
+          aria-expanded=${this._info}
+          @click=${() => (this._info = !this._info)}
+        >
+          <ha-icon icon="mdi:information-outline"></ha-icon>
+        </button>
+      </div>
+      ${this._info
+        ? html`<div class="info">
+            ${plan
+              ? html`<p>${t.info_drag}</p>
+                  <p>${fill(t.info_ranges, { n: plan.length, max: MAX_SEGMENTS, min: MIN_WIDTH })}</p>`
+              : nothing}
+            ${hasProfiles
+              ? html`<ul>
+                  ${tool('mdi:pencil-outline', t.info_rename)} ${tool('mdi:trash-can-outline', t.info_delete)}
+                  ${tool('mdi:plus', fill(t.info_add, { max: MAX_PROFILES }))}
+                </ul>`
+              : nothing}
+          </div>`
+        : nothing}
     `;
   }
 
@@ -556,40 +639,12 @@ class EvChargingPlanCard extends LitElement {
               title=${dirty && profile.id !== viewed.id ? t.save_first : profile.name}
               @click=${() => this._viewProfile(profile.id)}
             >
-              ${isActive ? html`<span class="live" title=${t.profile_active}></span>` : nothing}
+              ${isActive
+                ? html`<span class="live" role="img" aria-label=${t.profile_active} title=${t.profile_active}></span>`
+                : nothing}
               <span class="tab-name">${profile.name}</span>
-              ${isActive ? html`<span class="tab-note">${t.profile_active}</span>` : nothing}
             </button>`;
           })}
-          <span class="tab-tools">
-            <button
-              class="icon-btn small"
-              aria-label=${t.rename_profile}
-              title=${t.rename_profile}
-              ?disabled=${onDisabled}
-              @click=${() => this._open('rename')}
-            >
-              <ha-icon icon="mdi:pencil-outline"></ha-icon>
-            </button>
-            <button
-              class="icon-btn small"
-              aria-label=${t.delete_profile}
-              title=${t.delete_profile}
-              ?disabled=${onDisabled || profiles.length <= 1}
-              @click=${() => this._open('delete')}
-            >
-              <ha-icon icon="mdi:trash-can-outline"></ha-icon>
-            </button>
-            <button
-              class="icon-btn small"
-              aria-label=${t.add_profile}
-              title=${dirty ? t.save_first : t.add_profile}
-              ?disabled=${dirty || profiles.length >= MAX_PROFILES}
-              @click=${() => this._open('add')}
-            >
-              <ha-icon icon="mdi:plus"></ha-icon>
-            </button>
-          </span>
         </div>
 
         ${revertTo && attrs.revert_at
@@ -706,6 +761,20 @@ class EvChargingPlanCard extends LitElement {
   }
 
   /**
+   * What a fast range can reach, as "7.4kW" ("7kW" when `rounded`), or in amps
+   * when the number of phases is not known. Null for other modes, or when the
+   * integration does not report the charger maximum.
+   */
+  private _fastLabel(segment: Segment, rounded = false): string | null {
+    if (segment.mode !== 'fast') return null;
+    const attrs = this._entity?.attributes;
+    const limit = fastLimit(segment, attrs?.max_current, attrs?.phases);
+    if (!limit) return null;
+    if (limit.kw == null) return `${limit.amps}A`;
+    return `${limit.kw.toLocaleString(this._lang, { maximumFractionDigits: rounded ? 0 : 1 })}kW`;
+  }
+
+  /**
    * Text inside a range, one entry per line, in three sizes; CSS shows the
    * largest that fits the range's actual width:
    * "wide" has room ("PV +" / "min 6A"), "compact" uses one short word
@@ -718,9 +787,19 @@ class EvChargingPlanCard extends LitElement {
       const amps = `${segment.min_current ?? MIN_CURRENT}A`;
       return size === 'wide' ? ['PV +', `min ${amps}`] : ['PV', amps];
     }
+    const fast = this._fastLabel(segment, size === 'tiny');
+    if (fast) {
+      if (size === 'tiny') return [fast];
+      return size === 'wide' ? [t.mode_short.fast, `max ${fast}`] : [t.mode_tiny.fast, fast];
+    }
     const current = segment.current != null ? [`${segment.current}A`] : [];
     if (size === 'tiny') return current;
     return [size === 'wide' ? t.mode_short[segment.mode] : t.mode_tiny[segment.mode], ...current];
+  }
+
+  /** Modes in which the charger honours a range's grid allowance. */
+  private get _allowanceModes(): string[] {
+    return (this._entity?.attributes?.grid_allowance_modes as string[] | undefined) ?? [];
   }
 
   private _renderPanel(plan: Segment[], index: number): TemplateResult {
@@ -730,8 +809,6 @@ class EvChargingPlanCard extends LitElement {
     const field = currentField(segment.mode);
     const chargeModes = (this._entity?.attributes?.charge_mode_options as string[] | undefined) ?? [];
     const showChargeMode = chargeModes.length > 0 && segment.mode !== 'off';
-    // Only chargers the integration regulates itself (e.g. Shelly TOP AC) follow the grid export.
-    const showStepUp = segment.mode === 'pv_min' && this._entity?.attributes?.supports_step_up === true;
     // Keep showing a saved value the charger no longer lists, so it is not lost silently.
     const options =
       segment.charge_mode && !chargeModes.includes(segment.charge_mode)
@@ -762,7 +839,7 @@ class EvChargingPlanCard extends LitElement {
               data-mode=${mode}
               role="radio"
               aria-checked=${segment.mode === mode}
-              @click=${() => this._edit(setMode(plan, index, mode))}
+              @click=${() => this._edit(setMode(plan, index, mode, this._allowanceModes))}
             >
               <span class="dot"></span>${t.mode[mode]}
             </button>`,
@@ -770,7 +847,7 @@ class EvChargingPlanCard extends LitElement {
         </div>
         <div class="help">${t.mode_help[segment.mode]}</div>
 
-        ${showChargeMode || field
+        ${showChargeMode || field || showAllowance
           ? html`<div class="fields">
               ${showChargeMode
                 ? html`<label class="field">
@@ -804,26 +881,13 @@ class EvChargingPlanCard extends LitElement {
                     />
                   </label>`
                 : nothing}
-              ${showStepUp
-                ? html`<label class="field">
-                    <span class="label">${t.step_up_watts}</span>
-                    <input
-                      type="number"
-                      inputmode="numeric"
-                      min="1"
-                      max=${MAX_STEP_UP_WATTS}
-                      step="1"
-                      placeholder=${String(DEFAULT_STEP_UP_WATTS)}
-                      .value=${segment.step_up_watts != null ? String(segment.step_up_watts) : ''}
-                      @change=${(e: Event) =>
-                        this._edit(setStepUp(plan, index, (e.target as HTMLInputElement).value))}
-                    />
-                  </label>`
-                : nothing}
             </div>`
           : nothing}
         ${field === 'current'
           ? html`<span class="help">${fill(t.current_hint, { min: MIN_CURRENT, max: MAX_CURRENT })}</span>`
+          : nothing}
+        ${showAllowance && this._allowanceInfo
+          ? html`<span class="help">${fill(t.grid_allowance_hint, { max: MAX_GRID_ALLOWANCE })}</span>`
           : nothing}
 
         ${hasHours(segment.mode) ? this._renderHours(plan, index) : nothing}
@@ -921,7 +985,6 @@ class EvChargingPlanCard extends LitElement {
         </label>
         ${custom ? html`${moment('start', t.hours_from)}${moment('end', t.hours_to)}` : nothing}
       </div>
-      ${choice !== 'all' ? html`<span class="help">${t.hours_help}</span>` : nothing}
     `;
   }
 
@@ -1033,7 +1096,7 @@ class EvChargingPlanCard extends LitElement {
       opacity: 0.85;
     }
     .segment:focus-visible, .chip:focus-visible, .btn:focus-visible,
-    .icon-btn:focus-visible, input:focus-visible {
+    .icon-btn:focus-visible, .hint-btn:focus-visible, input:focus-visible {
       outline: 2px solid var(--primary-color, #03a9f4);
       outline-offset: 2px;
     }
@@ -1176,14 +1239,24 @@ class EvChargingPlanCard extends LitElement {
     .axis span:first-child { transform: none; }
     .axis span:last-child { transform: translateX(-100%); }
 
-    .hint {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.8em;
+    .tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tool-group { display: inline-flex; gap: 2px; margin-left: -6px; }
+    .info-btn { margin-right: -6px; }
+    .disabled-note + .tools { margin-top: 8px; }
+    .info-btn[aria-expanded='true'] { color: var(--primary-color); }
+    .info {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85em;
+      line-height: 1.4;
       color: var(--secondary-text-color);
+      background: var(--secondary-background-color, rgba(127, 127, 127, 0.12));
     }
+    .info p { margin: 0 0 8px; }
+    .info ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+    .info li { display: flex; align-items: center; gap: 8px; }
+    .info ha-icon { --mdc-icon-size: 18px; flex: none; }
 
     .panel {
       margin-top: 14px;
@@ -1235,6 +1308,19 @@ class EvChargingPlanCard extends LitElement {
       background: color-mix(in srgb, var(--mode) 22%, transparent);
     }
     .help { display: block; margin-top: 8px; font-size: 0.82em; color: var(--secondary-text-color); }
+    .hint-btn {
+      /* Padding for the tap target, taken back by the margin so the label keeps its height. */
+      margin: -8px -6px -8px 0;
+      padding: 8px 6px;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      vertical-align: middle;
+      line-height: 0;
+    }
+    .hint-btn ha-icon { --mdc-icon-size: 16px; }
+    .hint-btn[aria-expanded='true'] { color: var(--primary-color); }
     .fields { display: flex; flex-wrap: wrap; gap: 14px 20px; margin-top: 14px; }
     .field { display: block; }
     input, select {
@@ -1398,9 +1484,7 @@ class EvChargingPlanCard extends LitElement {
       outline-offset: 2px;
     }
     .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tab-note { font-size: 0.85em; font-weight: 400; opacity: 0.8; }
     .live { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ev-pv-min); }
-    .tab-tools { display: inline-flex; gap: 2px; margin-left: auto; }
     .icon-btn.small { width: 32px; height: 32px; background: transparent; }
     .icon-btn.small ha-icon { --mdc-icon-size: 18px; }
     .icon-btn:disabled { opacity: 0.35; cursor: default; }

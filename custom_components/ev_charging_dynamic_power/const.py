@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ev_charging_dynamic_power"
-VERSION = "0.4.3"
+VERSION = "0.3.1"
 
 PLATFORMS = ["select", "sensor", "switch"]
 
@@ -27,6 +27,9 @@ CONF_PAUSE_SWITCH = "pause_switch"
 CONF_INTENSITY_NUMBER = "intensity_number"
 CONF_MIN_INTENSITY_NUMBER = "min_intensity_number"
 CONF_V2C_SWAP_PV_MODES = "v2c_swap_pv_modes"
+# The site's real contracted power (W). The charger keeps it in the same field
+# as the PV exclusive deviation, so it has to be known to be put back.
+CONF_CONTRACTED_POWER = "v2c_contracted_power"
 
 # Calculated regulation (Shelly TOP AC / generic)
 CONF_CURRENT_NUMBER = "current_number"
@@ -67,9 +70,6 @@ STATUSES = [STATUS_DISABLED, STATUS_UNPLUGGED, STATUS_WAITING]
 MIN_CURRENT = 6
 MAX_CURRENT = 32
 DEFAULT_VOLTAGE = 230
-# PV + minimum on a charger we regulate: export (W) that raises the current by 1 A.
-DEFAULT_PV_MIN_STEP_UP_WATTS = 20
-MAX_STEP_UP_WATTS = 1000
 
 # Battery % a level must drop below a boundary before falling back to the
 # previous segment, so a value hovering on a boundary does not flip modes.

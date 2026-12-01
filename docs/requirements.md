@@ -46,6 +46,9 @@ Tot ce am cerut după varianta inițială, în ordinea în care a apărut.
 - textul din intervale este pe două rânduri: „PV +” și dedesubt „min 6A” (fără spațiu între număr și A); pe un interval îngust se afișează scurt „PV” și „6A”, astfel încât textul să fie vizibil din prima
 - eticheta „PV + minimum power” se scurtează la „PV + min power”
 - textul din badge-ul cu puterea stației își schimbă culoarea când stația consumă curent: verde dacă încarcă doar din PV (var(--state-sensor-battery-high-color)), galben dacă încarcă și din rețea (var(--state-active-color))
+- intervalul „Fast charge” arată și cât e maximul, la fel cum „PV + min” arată minimul: „max n kW” (de exemplu 7 kW, sau 11 kW pe trifazat), ori ce a setat utilizatorul
+- butoanele de editare, ștergere și adăugare stau jos în stânga, sub bară, în locul textului despre drag/drop
+- textul „4 of 10 ranges” dispare; în locul lui este un „i” care dă mai multe detalii: cum se face drag/drop, câte intervale sunt posibile și ce fac iconițele de editare / ștergere / adăugare
 
 ## profile
 - pot avea mai multe profile de încărcare și pot comuta între ele (de exemplu un profil „Safe & Eco” și unul pentru încărcare rapidă până la 100%), fără să rescriu intervalele profilului anterior
@@ -62,7 +65,3 @@ Tot ce am cerut după varianta inițială, în ordinea în care a apărut.
 - vreau un mod rapid de a opri folosirea profilelor, pentru când las stația să fie configurată manual
 - la dezactivare, stația revine la setările pe care le avea înainte (ce avea utilizatorul la origine)
 - „Dezactivat” apare în lista de profile, ca un profil, și pot comuta pe el la fel ca pe celelalte; folosește același mecanism ca întrerupătorul „follow charging plan”
-
-## PV + min power
-- la stațiile reglate de integrare (cele fără reglare proprie, adică TopAC): când senzorul de putere de la branșament (rețea) arată export de cel puțin un prag (implicit 20 W, de exemplu -20 W), limita stației crește cu 1 A (de exemplu de la 9 A la 10 A): prefer să consum puțin din rețea decât să injectez
-- valoarea se setează pe card, pe fiecare interval „PV + min power”, lângă curentul minim; nu în configurarea integrării
